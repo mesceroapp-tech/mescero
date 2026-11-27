@@ -291,6 +291,8 @@ tr.done td{color:var(--accent);font-weight:650}
 .pro-head .sec-title{margin:0}
 .pro-head em{font-style:normal;font-size:12.5px;color:var(--faint)}
 .puertas{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.abtn{display:block;margin:16px 0 4px;padding:14px 18px;border-radius:12px;background:var(--accent);color:#ffffff;font-weight:700;font-size:16px;text-align:center;text-decoration:none}
+.abtn:hover{filter:brightness(1.06)}
 @media (max-width:520px){.puertas{grid-template-columns:1fr}}
 .puerta{display:flex;align-items:center;gap:11px;text-align:left;padding:13px 14px;
   background:var(--surface);border:1px solid var(--line);border-radius:12px;
@@ -1127,19 +1129,30 @@ function abrirPuerta(p){
   var yaDio=leer('mc_correo','');
   var cuerpo=document.getElementById('mcuerpo');
 
+  /* Antes acá se ofrecía 50% de descuento sobre una función que no existe.
+     En 157 visitas eso capturó CERO correos: nadie cambia su correo por un
+     descuento sobre nada. Ahora se entrega algo real en el acto — la hoja de
+     cálculo — y el aviso de la función queda como añadido, no como la oferta. */
+  var descarga='<a class="abtn" href="plantilla-mes-cero.xlsx" download '+
+    'onclick="medir(\'__plantilla\',\''+p.id+'\',{})">\u2193 Descargar la plantilla</a>';
+
   if(yaDio){
     enviar(p.id,yaDio);
     cuerpo.innerHTML='<div class="gracias"><div class="tick">\u2713</div>'+
-      '<h3>Ya estás en la lista</h3>'+
-      '<p class="pq">Te avisamos a <b>'+esc(yaDio)+'</b> en cuanto <b>'+esc(p.tt)+'</b> esté lista, con tu 50% de descuento.</p></div>';
+      '<h3>Acá está de nuevo</h3>'+
+      '<p class="pq">Ya nos dejaste tu correo, así que llévatela cuando quieras.</p>'+
+      descarga+
+      '<p class="nota">Y te escribimos a <b>'+esc(yaDio)+'</b> cuando <b>'+esc(p.tt)+'</b> esté lista.</p></div>';
   } else {
     cuerpo.innerHTML=
       '<h3 id="mtit">'+esc(p.tt)+'</h3>'+
-      '<p class="pq">Todavía no está lista. La estamos construyendo para el plan Pro.</p>'+
-      '<div class="oferta">D\u00e9janos tu correo y te damos <b>50% de descuento</b> cuando salga.</div>'+
+      '<p class="pq">Todavía no está lista. La estamos construyendo.</p>'+
+      '<div class="oferta">Mientras tanto, ll\u00e9vate la <b>plantilla de pagos</b>: pones tus '+
+      'deudas y te dice el mes exacto en que sales de cada una, con tus n\u00fameros. '+
+      'Abre en Excel o en Google Sheets. Gratis.</div>'+
       '<form class="fmail" id="fmail"><input type="email" required placeholder="tu@correo.com" '+
-      'autocomplete="email" aria-label="Tu correo"><button type="submit">Avísame</button></form>'+
-      '<p class="nota">Solo para avisarte de esta función. Nada más, y te puedes salir cuando quieras.</p>';
+      'autocomplete="email" aria-label="Tu correo"><button type="submit">Enviármela</button></form>'+
+      '<p class="nota">Te la damos al instante. El correo es para avisarte cuando salga esta función, nada más, y te puedes salir cuando quieras.</p>';
     document.getElementById('fmail').addEventListener('submit',function(e){
       e.preventDefault();
       var correo=this.querySelector('input').value.trim();
@@ -1147,7 +1160,10 @@ function abrirPuerta(p){
       guardar('mc_correo',correo);
       enviar(p.id,correo);
       cuerpo.innerHTML='<div class="gracias"><div class="tick">\u2713</div>'+
-        '<h3>Listo</h3><p class="pq">Te escribimos a <b>'+esc(correo)+'</b> en cuanto esté. Gracias por decirnos qué te hace falta.</p></div>';
+        '<h3>Lista, es tuya</h3>'+
+        '<p class="pq">Empieza por la hoja <b>Tus deudas</b>: pon saldo, cuota y TCEA, y las columnas de la derecha se llenan solas.</p>'+
+        descarga+
+        '<p class="nota">Tambi\u00e9n te escribimos a <b>'+esc(correo)+'</b> cuando <b>'+esc(p.tt)+'</b> est\u00e9 lista.</p></div>';
     });
   }
   document.getElementById('velo').hidden=false;
