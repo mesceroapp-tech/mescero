@@ -462,6 +462,10 @@ footer{padding:28px 0 40px;color:var(--faint);font-size:13px;text-align:center;b
 <section class="nuevo" id="nuevo">
   <div class="sec-title">Qué hay de nuevo</div>
   <ul class="cambios">
+    <li><span>3 dic</span><div><b>La calculadora arranca en la moneda de tu país.</b> Se lee del propio navegador, sin pedir permiso ni consultar nada afuera. Si eliges otra, esa queda guardada y manda siempre.</div></li>
+    <li><span>3 dic</span><div><b>Artículo:</b> ¿me pueden embargar el sueldo? Los primeros S/ 2,750 son intocables y del resto solo pueden retener un tercio. Y hace falta un juicio: ningún cobrador embarga por teléfono. <a href="/articulos/embargo-de-sueldo.html">Leerlo</a></div></li>
+    <li><span>3 dic</span><div><b>Artículo:</b> cómo salir de Infocorp. Solo hay tres salidas —pagar, esperar cinco años o corregir un error— y quien te cobre por borrarte está vendiendo algo que no puede entregar. <a href="/articulos/salir-de-infocorp.html">Leerlo</a></div></li>
+    <li><span>3 dic</span><div><b>Artículo:</b> cuándo prescribe una deuda. Diez años, o tres si firmaste un pagaré. Pero el juez no la aplica solo, y un pago chico reinicia el reloj desde cero. <a href="/articulos/prescripcion-deudas-peru.html">Leerlo</a></div></li>
     <li><span>18 nov</span><div><b>Contador de días de mora.</b> Pones la fecha en que venció tu cuota y te decimos en qué categoría de la SBS estás hoy y cuántos días te faltan para caer a la siguiente. Es el dato que decide si conviene llamar al banco esta semana o la otra. <a href="#mora">Probarlo</a></div></li>
     <li><span>16 nov</span><div><b>La portada abre con un ejemplo puesto.</b> Entras y ya ves una fecha de salida calculada, antes de escribir nada. Cambias los montos por los tuyos y se recalcula sola.</div></li>
     <li><span>13 nov</span><div><b>Guía para el BBVA.</b> El propio banco dice hasta cuándo puedes pedir reprogramación: 8 días de mora. Pasado eso, cambia el producto y cambia tu historial. <a href="/bancos/bbva.html">Verla</a></div></li>
@@ -1072,8 +1076,42 @@ function setEstrategia(s){
 document.getElementById('btnOlvidar').addEventListener('click',olvidar);
 document.getElementById('bAva').onclick=function(){setEstrategia('avalancha')};
 document.getElementById('bBol').onclick=function(){setEstrategia('bola')};
+function aplicarMoneda(v){
+  var p=v.split('|');
+  document.getElementById('cur').value=v;
+  CUR.sym=p[0]; CUR.loc=LOCS[p[1]]||'es-PE'; CUR.pais=p[1]||'PE';
+  document.getElementById('curIng').textContent=p[0];
+  document.getElementById('curUni').textContent=p[0];
+}
+
+function valorMonedaDe(pais){
+  if(!pais) return null;
+  var opts=document.getElementById('cur').options;
+  for(var i=0;i<opts.length;i++) if(opts[i].value.split('|')[1]===pais) return opts[i].value;
+  return null;
+}
+
+/* De dónde entra la persona, leído del propio navegador: zona horaria y, si
+   no alcanza, el idioma. No usa geolocalización ni pide permiso ni consulta
+   nada afuera — nada sale del celular, que es la promesa del sitio. Solo
+   decide qué símbolo mostrar; el cálculo es idéntico en cualquier moneda. */
+function paisDetectado(){
+  try{
+    var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone)||'';
+    var directo={'America/Lima':'PE','America/Bogota':'CO','America/Santiago':'CL','Pacific/Easter':'CL','Europe/Madrid':'ES'};
+    if(directo[tz]) return directo[tz];
+    if(tz.indexOf('America/Argentina')===0||tz==='America/Buenos_Aires') return 'AR';
+    if(/Mexico_City|Monterrey|Tijuana|Cancun|Merida|Chihuahua|Hermosillo|Mazatlan|Bahia_Banderas|Matamoros|Ojinaga/.test(tz)) return 'MX';
+    var reg=(navigator.language||'').split('-')[1];
+    if(reg && LOCS[reg.toUpperCase()]) return reg.toUpperCase();
+  }catch(e){}
+  return null;
+}
+
 document.getElementById('cur').addEventListener('change',function(){
-  var p=this.value.split('|'); CUR.sym=p[0]; document.getElementById('curIng').textContent=p[0]; document.getElementById('curUni').textContent=p[0]; CUR.loc=LOCS[p[1]]||'es-PE'; CUR.pais=p[1]||'PE'; render();
+  aplicarMoneda(this.value);
+  guardar('mc_moneda', this.value);
+  render();
 });
 
 /* ---------- puertas falsas ----------
@@ -1335,10 +1373,7 @@ if(plan && plan.deudas && plan.deudas.length){
   document.getElementById('extra').value = plan.extra || 0;
   if(plan.ingreso) document.getElementById('ingreso').value = plan.ingreso;
   if(plan.unico) document.getElementById('unico').value = plan.unico;
-  if(plan.cur){
-    var sel=document.getElementById('cur'); sel.value=plan.cur;
-    var pr=plan.cur.split('|'); CUR.sym=pr[0]; CUR.loc=LOCS[pr[1]]||'es-PE';
-  }
+  if(plan.cur) aplicarMoneda(plan.cur);
   estrategia = plan.estrategia || 'avalancha';
 } else {
   /* Primera visita: entra con un caso cargado para que se vea un resultado
@@ -1347,6 +1382,15 @@ if(plan && plan.deudas && plan.deudas.length){
   deudas=[nuevaDeuda('Tarjeta',9500,550,95), nuevaDeuda('Préstamo',6000,400,40)];
   esEjemplo=true;
 }
+
+/* Moneda. Manda siempre lo que la persona eligió antes; recién si nunca
+   eligió se arranca en la de su país. Antes todos entraban en soles y había
+   que descubrir el desplegable, con el sitio sirviendo a cinco países. */
+if(!(plan && plan.cur)){
+  var monedaInicial = leer('mc_moneda', null) || valorMonedaDe(paisDetectado());
+  if(monedaInicial) aplicarMoneda(monedaInicial);
+}
+
 setEstrategia(estrategia);
 render();
 </script>
