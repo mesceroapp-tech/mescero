@@ -93,6 +93,7 @@
   <url><loc>https://mescero.com/bancos/bcp.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mescero.com/bancos/interbank.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mescero.com/bancos/bbva.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mescero.com/bancos/scotiabank.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url>
     <loc>https://mescero.com/bancos/falabella.html</loc>
     <changefreq>monthly</changefreq>
