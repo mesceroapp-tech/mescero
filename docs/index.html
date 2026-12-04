@@ -1325,14 +1325,15 @@ function pintarPlan(plan, validas){
 /* Dos caminos: con Paddle configurado se cobra; sin él se dice la verdad y se
    registra la intención. Lo que NO se hace es simular un cobro que no existe. */
 function abrirCompra(meses){
-  medir('__comprar', PADDLE.vendor ? 'checkout' : 'sin-pasarela',
+  medir('__comprar', HOTMART.enlace ? 'checkout' : 'sin-pasarela',
         {precio: PRECIO.monto, meses: meses, deudas: deudas.length});
 
-  if(PADDLE.vendor && PADDLE.priceId && window.Paddle){
-    window.Paddle.Checkout.open({
-      items: [{ priceId: PADDLE.priceId, quantity: 1 }],
-      settings: { successUrl: location.origin + '/?pro=1' }
-    });
+  /* Con el enlace puesto, se va al checkout de Hotmart. Se abre en la misma
+     pestaña a propósito: en el celular una pestaña nueva se pierde, y quien
+     está pagando no debe tener que buscar dónde quedó. Sus deudas están en
+     localStorage, así que al volver sigue todo donde estaba. */
+  if(HOTMART.enlace){
+    location.href = HOTMART.enlace;
     return;
   }
 
@@ -1568,7 +1569,23 @@ var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwRAdVws_9OrYMYVHnbOuaV2
    Para encenderlo: crear el producto en Paddle y pegar acá vendor y precio.
    Paddle es "merchant of record": al cliente le aparece Paddle en el cargo,
    nunca un nombre propio. Esa es la razón por la que no es Yape. */
-var PADDLE = { vendor: '', priceId: '' };
+/* ---------- el riel de cobro ----------
+
+   Se eligió Hotmart y no Paddle, y la razón no es la comisión ni el
+   anonimato: es que el comprador pueda pagar. Paddle cobra con tarjeta
+   internacional, y el cliente de Mes Cero es justo la persona con la tarjeta
+   al tope o sin tarjeta. Hotmart cobra con métodos locales. Además paga desde
+   $50 acumulados y Paddle desde $100: a S/49 la venta, eso es esperar 4
+   ventas para cobrar en vez de 9.
+
+   Para encenderlo basta pegar acá el enlace de pago del producto de Hotmart.
+   Mientras esté vacío, el botón no finge: dice la verdad y pide el correo.
+
+   El desbloqueo llega por `?pro=1`, así que en Hotmart hay que poner
+   https://mescero.com/?pro=1 como página de gracias. El respaldo, para quien
+   cierre esa pestaña, es /desbloquear.html, que es el contenido que entrega
+   el producto. */
+var HOTMART = { enlace: '' };
 
 /* Un solo desbloqueo, no dos. La primera versión cobraba S/19 por el plan de
    pagos; al sumarle el kit de negociación había que elegir entre dos muros y
@@ -1583,7 +1600,7 @@ var VISTA_LIBRE = 3;                             // meses del plan que se ven gr
 
 function esPro(){ return leer('mc_pro', '') === 'si'; }
 
-/* Si vuelve de Paddle con ?pro=1, queda desbloqueado en este navegador.
+/* Si vuelve de la compra con ?pro=1, queda desbloqueado en este navegador.
    Es deliberadamente simple: sin servidor no hay forma de verificar de
    verdad, y poner una aduana endeble solo estorbaría a quien sí pagó. */
 if(location.search.indexOf('pro=1') > -1){ guardar('mc_pro', 'si'); }

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0e1411">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desbloquear tu kit — Mes Cero</title>
+<meta name="description" content="Activa tu kit de negociación y tu plan de pagos completo en Mes Cero.">
+<!-- Esta página es el contenido que entrega el producto. No debe aparecer en
+     Google: no es para quien busca, es para quien ya compró. -->
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{
+  --bg:#f6f7f5; --surface:#fff; --line:#d9ddd6; --text:#16211c; --muted:#5d6b63;
+  --faint:#8a978f; --accent:#0f7a5a; --accent-soft:#e3f2eb; --accent-ink:#0a5a42;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1411; --surface:#161e1a; --line:#2c3831; --text:#e8efea; --muted:#9BABA2;
+  --faint:#74857b; --accent:#3fcf9a; --accent-soft:#123024; --accent-ink:#7fe3bd;}}
+:root[data-theme="dark"]{
+  --bg:#0e1411; --surface:#161e1a; --line:#2c3831; --text:#e8efea; --muted:#9BABA2;
+  --faint:#74857b; --accent:#3fcf9a; --accent-soft:#123024; --accent-ink:#7fe3bd;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:0 18px 60px}
+header{padding:18px 0}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;text-decoration:none;color:var(--text)}
+.mark{width:26px;height:26px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23fff' stroke-width='18' stroke-linecap='round' stroke-dasharray='176 214' transform='rotate(-90 50 50)'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23fff' stroke-width='18' stroke-linecap='round' stroke-dasharray='176 214' transform='rotate(-90 50 50)'/%3E%3C/svg%3E") center/contain no-repeat;font-size:0;flex:0 0 auto}
+h1{font-size:29px;letter-spacing:-.02em;margin:16px 0 8px}
+h2{font-size:17px;margin:28px 0 8px}
+p,li{color:var(--muted);margin:0 0 12px}
+strong{color:var(--text)}
+a{color:var(--accent)}
+.lede{font-size:17px;color:var(--text)}
+.boton{display:block;width:100%;text-align:center;text-decoration:none;
+  padding:17px 20px;border:0;border-radius:13px;background:var(--accent);
+  color:#fff;font-weight:700;font-size:17px;font-family:inherit;cursor:pointer;
+  margin:22px 0 10px}
+.ok{background:var(--accent-soft);color:var(--accent-ink);padding:16px 18px;
+  border-radius:12px;font-weight:600;margin:22px 0}
+.aviso{border:1px solid var(--line);background:var(--surface);padding:15px 17px;
+  border-radius:12px;margin:22px 0}
+.aviso p:last-child{margin:0}
+.pasos{padding-left:20px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:6px;
+  padding:1px 6px;font-size:14px;color:var(--text)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:20px;
+  color:var(--faint);font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <a class="brand" href="/"><span class="mark">Mes Cero</span> Mes Cero</a>
+</header>
+
+<h1>Tu kit está listo</h1>
+<p class="lede">Pulsa el botón y se activa en este navegador. No hay que crear
+cuenta ni poner contraseña.</p>
+
+<button class="boton" id="activar" type="button">Activar mi kit y volver a la calculadora</button>
+
+<div class="ok" id="hecho" hidden>
+  Activado. Si no te lleva solo, <a href="/?pro=1">entra acá</a>.
+</div>
+
+<div class="aviso">
+  <p><strong>Importante:</strong> el kit se activa <strong>en el navegador donde
+  pulses el botón</strong>, porque tus deudas nunca salen de tu dispositivo —
+  no tenemos ninguna cuenta tuya que desbloquear.</p>
+  <p>Si usas la calculadora en el celular, abre este enlace <strong>en el
+  celular</strong>. Si lo usas en la computadora, ábrelo ahí.</p>
+</div>
+
+<h2>Guarda este enlace</h2>
+<p>Si cambias de teléfono, borras los datos del navegador o entras en modo
+incógnito, vuelve a abrir esta página y pulsa el botón otra vez. No se
+vence y no tiene límite de usos.</p>
+<p>El enlace directo es <code>mescero.com/?pro=1</code></p>
+
+<h2>Qué acabas de desbloquear</h2>
+<ul>
+  <li><strong>Cuándo llamar</strong>, según tus días de atraso</li>
+  <li><strong>El guion</strong> con tus cifras adentro, para leer en voz alta</li>
+  <li><strong>Las tres negativas típicas</strong> y qué responder a cada una</li>
+  <li>Tu <strong>plan de pagos completo</strong>, mes a mes, para imprimir</li>
+</ul>
+
+<h2>Si algo no funciona</h2>
+<p>Escríbenos a <a href="mailto:hola@mescero.com">hola@mescero.com</a> con el
+correo que usaste en la compra y lo resolvemos.</p>
+
+<footer>
+  Mes Cero · <a href="/">calculadora</a> · <a href="/privacidad.html">privacidad</a>
+</footer>
+
+</div>
+
+<script>
+/* El desbloqueo vive en el localStorage del navegador, igual que las deudas.
+   Sin servidor no hay forma de verificar una compra, y montar una aduana
+   endeble solo estorbaría a quien sí pagó. A este volumen, confiar sale más
+   barato que vigilar. */
+document.getElementById('activar').addEventListener('click', function(){
+  try { localStorage.setItem('mc_pro', JSON.stringify('si')); } catch(e){}
+  document.getElementById('hecho').hidden = false;
+  setTimeout(function(){ location.href = '/?pro=1'; }, 600);
+});
+</script>
+</body>
+</html>
