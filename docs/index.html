@@ -282,6 +282,30 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:700}
 tr.done td{color:var(--accent);font-weight:650}
 
+/* kit de negociación */
+.kit-card{padding:16px 0 0}
+.kit-lede{margin:0 16px 14px;color:var(--muted);font-size:14.5px;max-width:52ch}
+.kit-top{padding:0 16px 14px}
+.kit-num{font-size:clamp(28px,7vw,38px);font-weight:800;letter-spacing:-.02em;color:var(--warn)}
+.kit-k{color:var(--muted);font-size:14px;max-width:40ch}
+.kit-tabla .mal{color:var(--warn);font-weight:700}
+.kit-tabla .flecha{color:var(--faint)}
+.kit-tabla th:first-child,.kit-tabla td:first-child{width:38%}
+.kit-primero{padding:15px 16px 18px;border-top:1px solid var(--line)}
+.kp-tit{font-weight:700;font-size:16.5px;margin-bottom:6px}
+.kit-primero p,.kit-paso p{margin:0 0 8px;color:var(--muted);font-size:14.5px;max-width:54ch}
+.kp-pide{color:var(--text) !important}
+.kit-paso{display:flex;gap:13px;padding:16px;border-top:1px solid var(--line)}
+.kp-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);
+  color:var(--accent-ink);font-weight:800;font-size:13px;display:flex;align-items:center;
+  justify-content:center}
+.kp-nota{font-size:13px !important;color:var(--faint) !important}
+.guion{margin:0 0 10px;padding:14px 15px;border-left:3px solid var(--accent);
+  background:var(--accent-soft);border-radius:0 10px 10px 0;font-size:14.5px;line-height:1.6}
+.objeciones{margin:0 0 8px}
+.objeciones dt{font-weight:700;font-size:14.5px;margin-top:11px}
+.objeciones dd{margin:4px 0 0;color:var(--muted);font-size:14.5px;max-width:54ch}
+
 /* plan de pagos */
 .plan-card{padding:16px 0 0}
 .plan-lede{margin:0 16px 14px;color:var(--muted);font-size:14.5px;max-width:52ch}
@@ -312,10 +336,12 @@ tr.done td{color:var(--accent);font-weight:650}
 /* Al imprimir sobra todo menos el plan: es una hoja para pegar en la refri. */
 @media print{
   body *{visibility:hidden}
-  #planSec, #planSec *{visibility:visible}
-  #planSec{position:absolute;left:0;top:0;width:100%}
+  #kitSec, #kitSec *, #planSec, #planSec *{visibility:visible}
+  #kitSec{position:absolute;left:0;top:0;width:100%}
+  #planSec{position:absolute;left:0;top:0;width:100%;page-break-before:always}
   .muro, .plan-ok{display:none}
   .plan-tabla{font-size:11px}
+  .guion{border-left-color:#000}
 }
 
 .empty{padding:30px 18px;text-align:center;color:var(--faint);font-size:14.5px}
@@ -472,6 +498,16 @@ footer{padding:28px 0 40px;color:var(--faint);font-size:13px;text-align:center;b
     <summary>Ver mes por mes</summary>
     <div class="scroll"><table id="tbl"></table></div>
   </details>
+</section>
+
+<section id="kitSec" hidden>
+  <div class="sec-title">Tu kit de negociación</div>
+  <div class="card kit-card">
+    <p class="kit-lede">Ordenar tus pagos ayuda. <b>Bajar la tasa cambia el número.</b>
+      Esto compara lo que te cobra cada deuda contra lo que cobra el mercado,
+      y te arma la llamada con tus cifras.</p>
+    <div id="kitCuerpo"></div>
+  </div>
 </section>
 
 <section id="planSec" hidden>
@@ -990,7 +1026,206 @@ function calcular(){
   }).join('');
   t.innerHTML=head+body;
 
+  pintarKit(validas, plan, extra, modo, unico);
   pintarPlan(plan, validas);
+}
+
+/* ---------- el kit de negociación ----------
+
+   `cambiazo()`, arriba, mira SOLO la deuda más cara y solo si se pasa del
+   mercado por más de 8 puntos. Sirve como gancho en el resultado, pero no
+   sirve para decidir: la deuda con la peor tasa no siempre es la que más
+   plata te cuesta. Una tarjeta al 95% con saldo de 800 soles cuesta menos
+   que un préstamo al 55% con saldo de 20,000. Lo que manda es el saldo por
+   el tiempo, no el porcentaje.
+
+   Acá se calcula, deuda por deuda, cuánto interés te ahorrarías si esa sola
+   bajara a la tasa promedio del mercado — dejando las demás como están. Ese
+   número, en soles, es el que ordena por cuál llamar primero. */
+function sobrecosto(validas, extra, modo, unico, plan){
+  var ref = MERCADO[CUR.pais];
+  if(!ref) return [];
+  return validas.map(function(x){
+    if(!x.tea || x.tea <= ref.bancos) return {d:x, ahorro:0, meses:0, objetivo:ref.bancos};
+    var alterna = validas.map(function(y){
+      return y.id === x.id
+        ? {id:y.id, nombre:y.nombre, saldo:y.saldo, cuota:y.cuota, tea:ref.bancos}
+        : y;
+    });
+    var otro = simular(alterna, extra, modo, unico);
+    if(otro.estancado) return {d:x, ahorro:0, meses:0, objetivo:ref.bancos};
+    return {
+      d: x,
+      ahorro: Math.max(0, plan.interes - otro.interes),
+      meses: Math.max(0, plan.meses - otro.meses),
+      objetivo: ref.bancos
+    };
+  }).sort(function(a,b){ return b.ahorro - a.ahorro; });
+}
+
+/* Días de atraso que haya puesto en el contador de mora. Decide qué puede
+   pedir: en día 8 todavía es reprogramación, en día 31 ya es refinanciación
+   y eso le queda marcado en el historial. Es el dato que cambia la llamada. */
+function diasDeAtraso(){
+  var inp = document.getElementById('moraFecha');
+  if(!inp || !inp.value) return null;
+  var v = new Date(inp.value + 'T00:00:00');
+  if(isNaN(v)) return null;
+  var dias = Math.floor((new Date() - v) / 86400000);
+  return dias >= 0 ? dias : null;
+}
+
+function queToca(dias){
+  if(dias === null) return {
+    titulo: 'Llama antes de que venza tu próxima cuota',
+    pide: 'una reprogramación',
+    por: 'Mientras estás al día no queda marcado en tu historial. Es el único momento en que pides desde una posición cómoda.'
+  };
+  if(dias <= 8) return {
+    titulo: 'Llama hoy. Te quedan ' + Math.max(0, 8 - dias) + ' días de margen',
+    pide: 'una reprogramación',
+    por: 'Para la SBS sigues en Normal. Apenas pases de ~8 días caes a CPP y eso ya lo ven todos los bancos.'
+  };
+  if(dias <= 30) return {
+    titulo: 'Estás en CPP. Todavía se arregla',
+    pide: 'una reprogramación, y si no, un pago parcial con compromiso escrito',
+    por: 'Ya figura en tu reporte, pero aún no es refinanciación. Pasando los ~30 días cambia el producto y la marca dura años.'
+  };
+  if(dias <= 60) return {
+    titulo: 'Acá ya se habla de refinanciar',
+    pide: 'una refinanciación, sabiendo lo que cuesta',
+    por: 'Queda marcado como «refinanciado» y lo ven los demás bancos. Sigue siendo mejor que seguir cayendo.'
+  };
+  return {
+    titulo: 'No negocies un plan: negocia una liquidación',
+    pide: 'una liquidación con quita',
+    por: 'A esta altura el banco ya provisionó tu deuda. Pregunta «quiero liquidar, ¿cuál es su mejor oferta?» y nunca pagues sin la carta por escrito.'
+  };
+}
+
+function pintarKit(validas, plan, extra, modo, unico){
+  var sec = document.getElementById('kitSec');
+  var cuerpo = document.getElementById('kitCuerpo');
+  if(!sec || !cuerpo) return;
+
+  var ref = MERCADO[CUR.pais];
+  var filas = sobrecosto(validas, extra, modo, unico, plan);
+  var caras = filas.filter(function(f){ return f.ahorro > 50; });
+
+  if(!ref || !caras.length){ sec.hidden = true; return; }
+  sec.hidden = false;
+
+  var top = caras[0];
+  var totalAhorro = caras.reduce(function(a, b){ return a + b.ahorro; }, 0);
+
+  /* Tres columnas y no cuatro. Con "Tu tasa" y "Mercado" separadas, en un
+     celular de 390 px la última columna —el único número que importa acá—
+     se salía de la pantalla. La tasa tuya y la del mercado dicen lo mismo
+     juntas y ocupan una sola celda. */
+  var tabla = '<div class="scroll"><table class="kit-tabla">' +
+    '<tr><th>Deuda</th><th>Tu tasa → mercado</th><th>De más</th></tr>' +
+    caras.map(function(f){
+      return '<tr><td class="mes">' + esc(f.d.nombre || 'Deuda') + '</td>' +
+        '<td><span class="mal">' + f.d.tea.toFixed(1).replace('.0','') + '%</span>' +
+        ' <span class="flecha">→</span> ' + f.objetivo + '%</td>' +
+        '<td class="tot mal">' + money(f.ahorro) + '</td></tr>';
+    }).join('') + '</table></div>';
+
+  var cabeza =
+    '<div class="kit-top">' +
+      '<div class="kit-num">' + money(totalAhorro) + '</div>' +
+      '<div class="kit-k">es lo que te cuestan tus tasas por encima del mercado</div>' +
+    '</div>' + tabla +
+    '<div class="kit-primero">' +
+      '<div class="kp-tit">Empieza por ' + esc(top.d.nombre || 'tu deuda más cara') + '</div>' +
+      '<p>No es la de peor tasa necesariamente: es la que más plata te cuesta, ' +
+        'porque pesa el saldo y el tiempo, no el porcentaje. Bajarla sola al ' +
+        top.objetivo + '% te ahorra <b>' + money(top.ahorro) + '</b>' +
+        (top.meses > 0 ? ' y te saca <b>' + top.meses + (top.meses === 1 ? ' mes' : ' meses') + ' antes</b>' : '') + '.</p>' +
+      '<p class="kp-pide">Pide exactamente: <b>' + top.objetivo + '% de TCEA</b>. ' +
+        'Es el promedio que publica la SBS, así que es un número defendible y no un capricho.</p>' +
+    '</div>';
+
+  if(!esPro()){
+    cuerpo.innerHTML = cabeza +
+      '<div class="muro">' +
+        '<div class="muro-tit">Falta la parte difícil: la llamada</div>' +
+        '<p class="muro-pq">Ya sabes a quién llamar y qué número pedir. Lo que decide ' +
+          'si te lo dan es cuándo llamas y qué dices cuando te digan que no.</p>' +
+        '<ul class="muro-lista">' +
+          '<li><b>Cuándo llamar</b>, según tus días de atraso: en día 8 pides reprogramación, en día 31 ya es refinanciación y te marca el historial</li>' +
+          '<li><b>El guion con tus cifras adentro</b>, listo para leer en voz alta</li>' +
+          '<li><b>Las tres negativas típicas</b> y qué responder a cada una</li>' +
+          '<li>Tu <b>plan de pagos completo</b>, los ' + plan.filas.length + ' meses, para imprimir</li>' +
+        '</ul>' +
+        '<button type="button" class="comprar" id="btnComprarKit">Desbloquear el kit · ' +
+          PRECIO.etiqueta + '</button>' +
+        '<p class="muro-nota">Pago único. Tus deudas siguen sin salir de tu navegador.</p>' +
+      '</div>';
+    var b = document.getElementById('btnComprarKit');
+    if(b) b.addEventListener('click', function(){ abrirCompra(plan.filas.length); });
+    return;
+  }
+
+  // ---------- desbloqueado ----------
+  var dias = diasDeAtraso();
+  var toca = queToca(dias);
+  var nombre = esc(top.d.nombre || 'mi deuda');
+
+  cuerpo.innerHTML = cabeza +
+    '<div class="kit-paso">' +
+      '<div class="kp-n">1</div>' +
+      '<div><div class="kp-tit">' + toca.titulo + '</div>' +
+      '<p>Pide <b>' + toca.pide + '</b>. ' + toca.por + '</p>' +
+      (dias === null
+        ? '<p class="kp-nota">Si ya se te venció una cuota, pon la fecha en el contador de días de atraso y esto se ajusta.</p>'
+        : '<p class="kp-nota">Llevas ' + dias + ' días desde el vencimiento.</p>') +
+      '</div></div>' +
+
+    '<div class="kit-paso">' +
+      '<div class="kp-n">2</div>' +
+      '<div><div class="kp-tit">Léeles esto</div>' +
+      '<blockquote class="guion">' +
+        '«Buenos días. Llamo por mi ' + nombre + '. Quiero resolverlo antes de que avance el atraso, por eso llamo yo.<br><br>' +
+        'Mi situación es esta: su tasa está en <b>' + top.d.tea.toFixed(1).replace('.0','') + '%</b> ' +
+        'y el promedio del sistema según la SBS está en <b>' + top.objetivo + '%</b>. ' +
+        'Sobre mi saldo de <b>' + money(top.d.saldo) + '</b> esa diferencia me cuesta ' +
+        '<b>' + money(top.ahorro) + '</b>.<br><br>' +
+        'Lo que les pido es <b>' + toca.pide + '</b>, con la tasa al ' + top.objetivo + '%. ' +
+        'No quiero prometerles algo que no voy a poder cumplir.»' +
+      '</blockquote>' +
+      '<p class="kp-nota">Esa última frase hace el trabajo. Los asesores están acostumbrados ' +
+        'a promesas que no se cumplen; alguien que llega antes y es realista les resuelve un problema.</p>' +
+      '</div></div>' +
+
+    '<div class="kit-paso">' +
+      '<div class="kp-n">3</div>' +
+      '<div><div class="kp-tit">Cuando te digan que no</div>' +
+      '<dl class="objeciones">' +
+        '<dt>«No podemos modificar la tasa.»</dt>' +
+        '<dd>«Entiendo que usted no pueda. ¿Quién sí puede, y cómo lo escalo? Prefiero esperar a esa respuesta antes de atrasarme.»</dd>' +
+        '<dt>«Lo que puedo ofrecerle es refinanciar.»</dt>' +
+        '<dd>Pregunta la TCEA nueva y el plazo nuevo <b>antes</b> de aceptar. Si alarga el plazo y no baja la tasa, pagas más en total aunque la cuota baje. Pide el cronograma por escrito.</dd>' +
+        '<dt>«Primero póngase al día y después vemos.»</dt>' +
+        '<dd>«Si pudiera ponerme al día hoy no estaría llamando. Puedo abonar ' +
+          '<b>[lo que tengas]</b> ahora mismo si queda por escrito que el resto se reprograma.»</dd>' +
+      '</dl>' +
+      '<p class="kp-nota">Que te lo confirmen por correo o por la app. Un acuerdo verbal no existe.</p>' +
+      '</div></div>' +
+
+    '<div class="kit-paso">' +
+      '<div class="kp-n">4</div>' +
+      '<div><div class="kp-tit">Dos trampas</div>' +
+      '<p><b>«Limpiamos tu Infocorp».</b> Nadie puede borrar un registro antes de su plazo. Es estafa.</p>' +
+      '<p><b>Préstamos que cobran por adelantado.</b> Ninguna entidad formal cobra antes de desembolsar.</p>' +
+      '<p class="kp-nota">Si te amenazan o llaman a tu trabajo o a tus familiares, eso es infracción ' +
+        'y la denuncia en Indecopi es gratis. <a href="/renegociar/peru.html">Cómo y dónde reclamar</a>.</p>' +
+      '</div></div>' +
+
+    '<div class="plan-ok"><button type="button" class="abtn" id="btnImprimirKit">Imprimir el kit y el plan</button></div>';
+
+  var bi = document.getElementById('btnImprimirKit');
+  if(bi) bi.addEventListener('click', function(){ window.print(); });
 }
 
 /* ---------- el plan de pagos ----------
@@ -1075,9 +1310,10 @@ function pintarPlan(plan, validas){
         '<li>Los <b>' + filas.length + ' meses completos</b>, con cuánto pagarle a cada deuda</li>' +
         '<li>El mes exacto en que muere cada deuda, marcado</li>' +
         '<li>Listo para <b>imprimir o guardar en PDF</b> y pegarlo donde lo veas</li>' +
-        '<li>Se recalcula solo cuando cambien tus números. Pagas una vez.</li>' +
       '</ul>' +
-      '<button type="button" class="comprar" id="btnComprar">Desbloquear mi plan · ' +
+      '<p class="muro-pq">Va dentro del <b>kit de negociación</b>, un solo pago. ' +
+        'Y conviene en ese orden: primero consigues la tasa nueva, después haces el plan con ella.</p>' +
+      '<button type="button" class="comprar" id="btnComprar">Desbloquear el kit · ' +
         PRECIO.etiqueta + '</button>' +
       '<p class="muro-nota">Pago único, no es suscripción. Tus deudas siguen sin salir de tu navegador.</p>' +
     '</div>';
@@ -1333,7 +1569,16 @@ var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwRAdVws_9OrYMYVHnbOuaV2
    Paddle es "merchant of record": al cliente le aparece Paddle en el cargo,
    nunca un nombre propio. Esa es la razón por la que no es Yape. */
 var PADDLE = { vendor: '', priceId: '' };
-var PRECIO = { monto: 19, etiqueta: 'S/ 19' };   // precio de lanzamiento
+
+/* Un solo desbloqueo, no dos. La primera versión cobraba S/19 por el plan de
+   pagos; al sumarle el kit de negociación había que elegir entre dos muros y
+   dos precios, que es la forma más rápida de que nadie compre ninguno.
+   Ahora es un producto: el kit, y el plan va dentro.
+
+   El precio subió de 19 a 49 porque cambió lo que se vende. Una tabla de
+   pagos es comodidad. Bajar una tasa del 95% al 31% son S/ 12,733 en el
+   ejemplo de la propia portada — eso no se cobra a diecinueve soles. */
+var PRECIO = { monto: 49, etiqueta: 'S/ 49' };
 var VISTA_LIBRE = 3;                             // meses del plan que se ven gratis
 
 function esPro(){ return leer('mc_pro', '') === 'si'; }
