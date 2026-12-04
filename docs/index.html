@@ -282,6 +282,42 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:700}
 tr.done td{color:var(--accent);font-weight:650}
 
+/* plan de pagos */
+.plan-card{padding:16px 0 0}
+.plan-lede{margin:0 16px 14px;color:var(--muted);font-size:14.5px;max-width:52ch}
+.plan-tabla td.mes{font-weight:650}
+.plan-tabla td.nada{color:var(--faint)}
+.plan-tabla td.tot{font-weight:700}
+.plan-tabla td.cierra{color:var(--accent);font-weight:700}
+.plan-tabla .ult{display:block;font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.06em;font-weight:700;opacity:.75}
+.plan-tabla tr.salto td{text-align:center;color:var(--faint);letter-spacing:.3em;padding:4px}
+.muro-pq{margin:0 0 12px;color:var(--muted);font-size:14.5px;max-width:52ch}
+.plan-ok{padding:14px 16px 16px;color:var(--muted);font-size:14px}
+.plan-ok .abtn{margin-top:10px}
+
+/* El muro. Se degrada desde la tabla en vez de cortarla en seco: deja ver que
+   hay más filas detrás, que es justamente lo que se está vendiendo. */
+.muro{position:relative;margin-top:-26px;padding:46px 16px 18px;
+  background:linear-gradient(to bottom,transparent,var(--surface) 34%);
+  border-radius:0 0 var(--radius) var(--radius)}
+.muro-tit{font-weight:700;font-size:17px;margin-bottom:10px}
+.muro-lista{margin:0 0 14px;padding-left:19px;color:var(--muted);font-size:14.5px}
+.muro-lista li{margin-bottom:5px}
+.comprar{display:block;width:100%;padding:15px 18px;border:0;border-radius:12px;
+  background:var(--accent);color:#ffffff;font-weight:700;font-size:16.5px}
+.comprar:hover{filter:brightness(1.06)}
+.muro-nota{margin:9px 0 0;color:var(--faint);font-size:12.5px;text-align:center}
+
+/* Al imprimir sobra todo menos el plan: es una hoja para pegar en la refri. */
+@media print{
+  body *{visibility:hidden}
+  #planSec, #planSec *{visibility:visible}
+  #planSec{position:absolute;left:0;top:0;width:100%}
+  .muro, .plan-ok{display:none}
+  .plan-tabla{font-size:11px}
+}
+
 .empty{padding:30px 18px;text-align:center;color:var(--faint);font-size:14.5px}
 .warnbox{padding:14px;border-radius:11px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:600;margin-top:12px}
 
@@ -438,6 +474,16 @@ footer{padding:28px 0 40px;color:var(--faint);font-size:13px;text-align:center;b
   </details>
 </section>
 
+<section id="planSec" hidden>
+  <div class="sec-title">Tu plan de pagos</div>
+  <div class="card plan-card">
+    <p class="plan-lede">La tabla de arriba te muestra cómo van a bajar tus saldos.
+      Esto es lo otro: <b>cuánto echarle a cada deuda, cada mes</b>, para que eso pase.
+      Es la hoja que se mira el día que cobras.</p>
+    <div id="planCuerpo"></div>
+  </div>
+</section>
+
 <section class="mora" id="mora">
   <div class="sec-title">¿Cuántos días de atraso llevas?</div>
   <div class="card mora-card">
@@ -568,16 +614,20 @@ function simular(lista,extra,modo,unico){
     // Un monto que cae de golpe (gratificación, CTS, aguinaldo) entra una
     // sola vez, en el primer mes, y se reparte con el mismo criterio.
     if(mes===1 && modo!=='minimo' && unico) bolsa += unico;
-    var fila={mes:mes,saldos:{},cerradas:[]};
+    // `pagos` guarda cuánto se le echa a cada deuda ese mes. La tabla libre
+    // muestra SALDOS, que es una proyección; esto es la instrucción: a quién
+    // pagarle y cuánto. Es lo que se sigue el día 1 de cada mes.
+    var fila={mes:mes,saldos:{},pagos:{},cerradas:[]};
 
     // 1) interés + cuota mínima de cada deuda activa
     d.forEach(function(x){
-      if(x.saldo<=0.5){fila.saldos[x.id]=0;return;}
+      if(x.saldo<=0.5){fila.saldos[x.id]=0;fila.pagos[x.id]=0;return;}
       var i=x.saldo*x.im;
       x.interes+=i; interesTotal+=i;
       x.saldo+=i;
       var pago=Math.min(x.cuota,x.saldo);
       x.saldo-=pago;
+      fila.pagos[x.id]=pago;
       if(x.saldo<=0.5){x.saldo=0;x.mesFin=x.mesFin||mes;fila.cerradas.push(x.nombre);}
       fila.saldos[x.id]=x.saldo;
     });
@@ -594,6 +644,7 @@ function simular(lista,extra,modo,unico){
       var t=act[0];
       var ap=Math.min(bolsa,t.saldo);
       t.saldo-=ap; bolsa-=ap;
+      fila.pagos[t.id]=(fila.pagos[t.id]||0)+ap;
       if(t.saldo<=0.5){t.saldo=0;t.mesFin=t.mesFin||mes;fila.cerradas.push(t.nombre);}
       fila.saldos[t.id]=t.saldo;
     }
@@ -938,6 +989,145 @@ function calcular(){
       return '<td>'+(f.saldos[x.id]>0.5?money(f.saldos[x.id]):'✓ libre')+'</td>'}).join('')+'</tr>';
   }).join('');
   t.innerHTML=head+body;
+
+  pintarPlan(plan, validas);
+}
+
+/* ---------- el plan de pagos ----------
+   Una fila por mes y una columna por deuda, pero con el PAGO, no el saldo.
+   Las primeras filas se ven gratis: quien no paga tiene que poder juzgar si
+   lo que hay detrás le sirve. Un muro que no deja ver nada no vende, asusta. */
+function pintarPlan(plan, validas){
+  var sec = document.getElementById('planSec');
+  var cuerpo = document.getElementById('planCuerpo');
+  if(!sec || !cuerpo) return;
+  sec.hidden = false;
+
+  var pro = esPro();
+  var filas = plan.filas;
+
+  /* La muestra gratis no son "los primeros meses" sin más. Los primeros meses
+     de un plan son todos iguales —la misma cuota a las mismas deudas— y tres
+     filas idénticas no venden nada: dan a entender que las otras treinta son
+     igual de aburridas. Lo que engancha es el mes en que MUERE la primera
+     deuda y su cuota se reparte entre las demás. Así que se enseñan los dos
+     primeros meses y, saltando, ese mes. */
+  var visibles, corte = -1;
+  if(pro){
+    visibles = filas.map(function(f){ return {f:f, salto:false}; });
+  } else {
+    for(var i = 0; i < filas.length; i++){
+      if(filas[i].cerradas.length){ corte = i; break; }
+    }
+    visibles = filas.slice(0, VISTA_LIBRE - 1).map(function(f){ return {f:f, salto:false}; });
+    if(corte >= VISTA_LIBRE - 1){
+      visibles.push({f: filas[corte], salto: true});
+    } else if(filas.length > VISTA_LIBRE - 1){
+      visibles.push({f: filas[VISTA_LIBRE - 1], salto: false});
+    }
+  }
+  var ocultas = filas.length - visibles.length;
+
+  var head = '<tr><th>Mes</th>' + validas.map(function(x){
+    return '<th>' + esc(x.nombre || 'Deuda') + '</th>';
+  }).join('') + '<th>Total</th></tr>';
+
+  var ncols = validas.length + 2;
+  var body = visibles.map(function(v){
+    var f = v.f, total = 0;
+    var salto = v.salto
+      ? '<tr class="salto"><td colspan="' + ncols + '">· · ·</td></tr>'
+      : '';
+    var celdas = validas.map(function(x){
+      var p = f.pagos[x.id] || 0;
+      total += p;
+      if(p <= 0.5) return '<td class="nada">—</td>';
+      var cerrada = (f.saldos[x.id] || 0) <= 0.5;
+      return '<td' + (cerrada ? ' class="cierra"' : '') + '>' + money(p) +
+             (cerrada ? '<span class="ult">última</span>' : '') + '</td>';
+    }).join('');
+    return salto + '<tr><td class="mes">' + fechaDe(f.mes) + '</td>' + celdas +
+           '<td class="tot">' + money(total) + '</td></tr>';
+  }).join('');
+
+  var tabla = '<div class="scroll"><table class="plan-tabla">' + head + body + '</table></div>';
+
+  if(pro){
+    cuerpo.innerHTML = tabla +
+      '<div class="plan-ok">Plan completo: ' + filas.length + ' meses. ' +
+      '<button type="button" class="abtn" id="btnImprimir">Imprimirlo o guardarlo en PDF</button></div>';
+    var bi = document.getElementById('btnImprimir');
+    if(bi) bi.addEventListener('click', function(){ window.print(); });
+    return;
+  }
+
+  if(ocultas <= 0){ return; }
+
+  cuerpo.innerHTML = tabla +
+    '<div class="muro">' +
+      '<div class="muro-tit">Te faltan ' + ocultas + ' meses de plan</div>' +
+      (corte > -1
+        ? '<p class="muro-pq">Fíjate en ' + fechaDe(filas[corte].mes) + ': ahí muere tu primera ' +
+          'deuda y esa cuota pasa entera a la siguiente. De ahí en adelante el plan cambia todos ' +
+          'los meses, y es la parte que hay que tener escrita.</p>'
+        : '') +
+      '<ul class="muro-lista">' +
+        '<li>Los <b>' + filas.length + ' meses completos</b>, con cuánto pagarle a cada deuda</li>' +
+        '<li>El mes exacto en que muere cada deuda, marcado</li>' +
+        '<li>Listo para <b>imprimir o guardar en PDF</b> y pegarlo donde lo veas</li>' +
+        '<li>Se recalcula solo cuando cambien tus números. Pagas una vez.</li>' +
+      '</ul>' +
+      '<button type="button" class="comprar" id="btnComprar">Desbloquear mi plan · ' +
+        PRECIO.etiqueta + '</button>' +
+      '<p class="muro-nota">Pago único, no es suscripción. Tus deudas siguen sin salir de tu navegador.</p>' +
+    '</div>';
+
+  var bc = document.getElementById('btnComprar');
+  if(bc) bc.addEventListener('click', function(){ abrirCompra(filas.length); });
+}
+
+/* Dos caminos: con Paddle configurado se cobra; sin él se dice la verdad y se
+   registra la intención. Lo que NO se hace es simular un cobro que no existe. */
+function abrirCompra(meses){
+  medir('__comprar', PADDLE.vendor ? 'checkout' : 'sin-pasarela',
+        {precio: PRECIO.monto, meses: meses, deudas: deudas.length});
+
+  if(PADDLE.vendor && PADDLE.priceId && window.Paddle){
+    window.Paddle.Checkout.open({
+      items: [{ priceId: PADDLE.priceId, quantity: 1 }],
+      settings: { successUrl: location.origin + '/?pro=1' }
+    });
+    return;
+  }
+
+  var cuerpo = document.getElementById('mcuerpo');
+  var yaDio = leer('mc_correo', '');
+  cuerpo.innerHTML =
+    '<h3 id="mtit">Todavía no puedo cobrarte</h3>' +
+    '<p class="pq">La pasarela de pago se está habilitando. No te voy a pedir la tarjeta ' +
+      'en una página que todavía no puede cobrar.</p>' +
+    '<div class="oferta">Déjame tu correo y te aviso apenas esté, con el ' +
+      '<b>precio de lanzamiento de ' + PRECIO.etiqueta + ' congelado</b> aunque para entonces cueste más.</div>' +
+    '<form class="fmail" id="fcompra"><input type="email" required placeholder="tu@correo.com" ' +
+      'autocomplete="email" aria-label="Tu correo"' + (yaDio ? ' value="' + esc(yaDio) + '"' : '') +
+      '><button type="submit">Avísame</button></form>' +
+    '<p class="nota">Un solo correo, el día que esté listo. Nada más.</p>';
+
+  document.getElementById('fcompra').addEventListener('submit', function(e){
+    e.preventDefault();
+    var correo = this.querySelector('input').value.trim();
+    if(!correo) return;
+    guardar('mc_correo', correo);
+    enviar('__lista-plan', correo);
+    cuerpo.innerHTML = '<div class="gracias"><div class="tick">✓</div>' +
+      '<h3>Anotado</h3>' +
+      '<p class="pq">Te escribo a <b>' + esc(correo) + '</b> el día que se pueda pagar, ' +
+        'con tu precio congelado en ' + PRECIO.etiqueta + '.</p></div>';
+  });
+
+  document.getElementById('velo').hidden = false;
+  var i = cuerpo.querySelector('input');
+  if(i) setTimeout(function(){ i.focus(); }, 50);
 }
 
 /* ---------- contador de días de mora ----------
@@ -1126,6 +1316,32 @@ document.getElementById('cur').addEventListener('change',function(){
    Apps Script. Mientras esté vacío, todo se guarda en el navegador y la
    pantalla funciona igual, para poder probarla. */
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwRAdVws_9OrYMYVHnbOuaV2mhcbkdZYGPmA-6icjLrlmjC7LFdDAlNcZQ9XE_rY-xE/exec';
+
+/* ---------- el plan de pagos: lo único que se cobra ----------
+
+   Lo gratis se queda gratis: la fecha de salida, el ahorro, la curva, el orden
+   de ataque y la tabla de saldos mes a mes. Nada de eso se mueve detrás del
+   muro. Lo que se cobra es la ORDEN: cuánto echarle a cada deuda cada mes.
+   La tabla libre proyecta saldos; esta dice qué hacer el día 1.
+
+   PADDLE vacío = todavía no se puede cobrar. Mientras esté así, el botón NO
+   finge una compra: dice la verdad, pide el correo y registra la intención.
+   Ese dato —cuánta gente pulsa comprar con el precio delante— vale más que
+   las ocho puertas falsas juntas, porque acá sí hay un precio real.
+
+   Para encenderlo: crear el producto en Paddle y pegar acá vendor y precio.
+   Paddle es "merchant of record": al cliente le aparece Paddle en el cargo,
+   nunca un nombre propio. Esa es la razón por la que no es Yape. */
+var PADDLE = { vendor: '', priceId: '' };
+var PRECIO = { monto: 19, etiqueta: 'S/ 19' };   // precio de lanzamiento
+var VISTA_LIBRE = 3;                             // meses del plan que se ven gratis
+
+function esPro(){ return leer('mc_pro', '') === 'si'; }
+
+/* Si vuelve de Paddle con ?pro=1, queda desbloqueado en este navegador.
+   Es deliberadamente simple: sin servidor no hay forma de verificar de
+   verdad, y poner una aduana endeble solo estorbaría a quien sí pagó. */
+if(location.search.indexOf('pro=1') > -1){ guardar('mc_pro', 'si'); }
 
 var PUERTAS = [
   {id:'guardar',  ic:'\u{1F4BE}', tt:'Guardar mi plan',           ds:'Vuelve cuando quieras sin volver a escribir todo'},
