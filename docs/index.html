@@ -1754,13 +1754,36 @@ function medir(tipo, detalle, datos){
 })();
 
 function origen(){
-  var r = document.referrer || '', o;
-  if(!r) o = 'directo';
-  else { try{ o = new URL(r).hostname.replace(/^www\./,''); }catch(e){ o = 'otro'; } }
+  var o = '';
+  /* El navegador de TikTok no manda referente: toda esa gente caía como
+     "directo", mezclada con robots, y era imposible saber si un video
+     traía visitas. Por eso los enlaces de las bios llevan ?de=tt y
+     ?de=ig. Si viene la etiqueta, manda sobre el referente. */
+  try{
+    var e = new URLSearchParams(location.search).get('de');
+    if(e) o = 'bio\u00b7' + e.slice(0,12).replace(/[^a-z0-9_-]/gi,'');
+  }catch(err){}
+  if(!o){
+    var r = document.referrer || '';
+    if(!r) o = 'directo';
+    else { try{ o = new URL(r).hostname.replace(/^www\./,''); }catch(err2){ o = 'otro'; } }
+  }
   return leer('mc_duenio', false) ? 'dueño\u00b7' + o : o;
 }
 
 medir('__visita', origen(), {ancho:window.innerWidth});
+
+/* La etiqueta se borra de la barra una vez contada, igual que ?yo=:
+   así nadie comparte un enlace que diga de dónde vino otra persona. */
+(function(){
+  try{
+    var q = new URLSearchParams(location.search);
+    if(!q.has('de')) return;
+    q.delete('de');
+    history.replaceState(null, '',
+      location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  }catch(e){}
+})();
 
 function despedirse(){
   if(SALIDA_ENVIADA) return;
