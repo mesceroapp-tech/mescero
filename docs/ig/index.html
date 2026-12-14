@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>Mes Cero</title>
+<!--
+  Atajo para la bio de Instagram.
+
+  Existe porque Instagram no da enlace clicable con pocos seguidores: la
+  gente TECLEA la direccion a mano. Un "mescero.com/?de=tt" nadie lo
+  escribe; "mescero.com/ig" si. Esta pagina solo rebota a la portada
+  con la etiqueta puesta, y asi se sabe que esa visita vino de Instagram.
+
+  No va en el sitemap y lleva noindex a proposito: no es contenido.
+-->
+<meta http-equiv="refresh" content="0;url=/?de=ig">
+<link rel="canonical" href="https://mescero.com/">
+<style>
+  html{background:#0d1512;color:#9fb3ab;color-scheme:dark}
+  body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+       margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+  <p>Llevándote a <a href="/?de=ig" style="color:#19c37d">mescero.com</a>…</p>
+  <script>location.replace('/?de=ig');</script>
+</body>
+</html>
