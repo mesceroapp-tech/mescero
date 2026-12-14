@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>¿Ya prescribió tu deuda? Calculadora · Mes Cero</title>
+<meta name="description" content="Pon la fecha de tu último pago y te decimos si tu deuda ya prescribió en Perú: 10 años la común, 3 si firmaste pagaré. Gratis y sin registro.">
+<link rel="canonical" href="https://mescero.com/prescribio/">
+<link rel="stylesheet" href="../articulos/estilo.css">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../favicon-16.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:title" content="¿Ya prescribió tu deuda?">
+<meta property="og:description" content="Pon la fecha de tu último pago y te decimos si ya prescribió.">
+<meta property="og:url" content="https://mescero.com/prescribio/">
+<meta property="og:image" content="https://mescero.com/portada.png">
+<style>
+  .calc{background:var(--surface); border:1px solid var(--line); border-radius:14px;
+        padding:22px 20px; margin:22px 0}
+  .campo{margin:0 0 18px}
+  .campo > label{display:block; font-weight:600; margin:0 0 4px}
+  .campo .pista{display:block; color:var(--muted); font-size:.92rem; margin:0 0 9px}
+  .campo input[type=date]{width:100%; padding:13px 12px; font-size:1.05rem; font-family:inherit;
+        border:1.5px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text)}
+  .opciones{display:flex; gap:8px; flex-wrap:wrap}
+  .opciones button{flex:1 1 30%; padding:12px 10px; font-size:1rem; font-family:inherit;
+        border:1.5px solid var(--line); border-radius:10px; background:var(--bg);
+        color:var(--text); cursor:pointer}
+  .opciones button[aria-pressed=true]{border-color:var(--accent); background:var(--accent-soft);
+        color:var(--accent-ink); font-weight:600}
+  .resp{margin:20px 0 0; padding:18px 16px; border-radius:12px; border:1px solid var(--line);
+        background:var(--surface-2)}
+  .resp.si{border-color:var(--accent); background:var(--accent-soft)}
+  .resp.no{border-color:var(--warn); background:var(--warn-soft)}
+  .resp h3{margin:0 0 6px; font-size:1.2rem}
+  .resp p{margin:0 0 8px}
+  .resp p:last-child{margin-bottom:0}
+  .dos{display:grid; gap:10px; margin-top:12px}
+  .dos div{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px}
+  .dos b{display:block; margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="volver"><a href="/">← Mes Cero</a></p>
+
+  <h1>¿Ya prescribió tu deuda?</h1>
+  <p class="lede">En Perú una deuda común prescribe a los <strong>diez años</strong>. Si firmaste
+     un pagaré, la acción cambiaria prescribe a los <strong>tres</strong>. El reloj no corre desde
+     que pediste el préstamo: corre desde la última vez que reconociste la deuda.</p>
+
+  <div class="calc">
+    <div class="campo">
+      <label for="fecha">¿Cuándo fue la última vez que pagaste algo de esta deuda?</label>
+      <span class="pista">Cualquier abono, por chico que sea. Si nunca pagaste nada, pon la fecha
+        en que dejaste de pagar.</span>
+      <input type="date" id="fecha">
+    </div>
+
+    <div class="campo">
+      <label id="lbl-pagare">¿Firmaste un pagaré o una letra de cambio?</label>
+      <span class="pista">Muchos préstamos de consumo en Perú llevan pagaré. Si no sabes, mira
+        tu contrato o pídelo al banco.</span>
+      <div class="opciones" role="group" aria-labelledby="lbl-pagare">
+        <button type="button" data-v="si">Sí</button>
+        <button type="button" data-v="no">No</button>
+        <button type="button" data-v="nose" aria-pressed="true">No sé</button>
+      </div>
+    </div>
+
+    <div id="resp" class="resp" hidden></div>
+  </div>
+
+  <div class="aviso">
+    <p><strong>Dos cosas que casi nadie cuenta, y las dos pueden costarte el plazo entero.</strong></p>
+    <p><strong>El juez no la aplica solo.</strong> El artículo 1992 del Código Civil dice que el
+       juez no puede fallar por prescripción si nadie la invoca. Si te demandan por una deuda de
+       hace doce años y no te presentas a alegarla, pierdes igual. Ignorar una notificación
+       judicial es la forma exacta de perder una deuda que ya estaba prescrita.</p>
+    <p><strong>Cualquier pago reinicia el reloj desde cero.</strong> El artículo 1996 lista lo que
+       interrumpe la prescripción, y pagar es reconocer la deuda. Ese «abona S/ 50 y congelamos el
+       caso» puede devolverte al día uno de los diez años.</p>
+  </div>
+
+  <p class="meta">Esto es información general, no asesoría legal. Cada caso depende de qué firmaste
+     y de qué pasó en el camino; antes de decidir algo, consúltalo con un abogado.</p>
+
+  <p class="cta"><a href="/articulos/prescripcion-deudas-peru.html">Leer la explicación completa →</a></p>
+  <p class="otros"><a href="/">¿En qué mes sales de tus deudas? Calcúlalo gratis →</a></p>
+
+</div>
+
+<script>
+/* Medición. Las páginas de artículos no miden nada, así que esta se mide
+   sola: es la que va a salir en un video y hay que poder saber si trajo
+   gente. El origen queda marcado para distinguirla del resto. */
+(function(){
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwRAdVws_9OrYMYVHnbOuaV2mhcbkdZYGPmA-6icjLrlmjC7LFdDAlNcZQ9XE_rY-xE/exec';
+  var origen = 'prescribio';
+  try {
+    var e = new URLSearchParams(location.search).get('de');
+    if (e) origen = 'prescribio·' + e.slice(0,12).replace(/[^a-z0-9_-]/gi,'');
+    if (localStorage.getItem('mc_duenio')) origen = 'dueño·' + origen;
+  } catch(err){}
+  try {
+    fetch(ENDPOINT, { method:'POST', mode:'no-cors', keepalive:true,
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({ puerta:'__visita', correo:origen,
+                             clics:{ancho:window.innerWidth}, cuando:new Date().toISOString() })
+    }).catch(function(){});
+  } catch(err){}
+})();
+
+(function(){
+  var fecha = document.getElementById('fecha');
+  var resp  = document.getElementById('resp');
+  var botones = [].slice.call(document.querySelectorAll('.opciones button'));
+  var pagare = 'nose';
+
+  botones.forEach(function(b){
+    b.addEventListener('click', function(){
+      botones.forEach(function(o){ o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      pagare = b.dataset.v;
+      pintar();
+    });
+  });
+  fecha.addEventListener('change', pintar);
+  fecha.addEventListener('input', pintar);
+
+  var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
+               'septiembre','octubre','noviembre','diciembre'];
+
+  function enLetra(d){
+    return d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+  }
+
+  /* Sumar años con cuidado: si la fecha es 29 de febrero y el año destino no
+     es bisiesto, setFullYear la empuja al 1 de marzo. Se retrocede al 28 para
+     no regalar un día que no corresponde. */
+  function masAnios(d, n){
+    var r = new Date(d.getTime());
+    var dia = r.getDate();
+    r.setFullYear(r.getFullYear() + n);
+    if (r.getDate() !== dia) r.setDate(0);
+    return r;
+  }
+
+  function cuantoFalta(desde, hasta){
+    var meses = (hasta.getFullYear() - desde.getFullYear()) * 12 +
+                (hasta.getMonth() - desde.getMonth());
+    if (hasta.getDate() < desde.getDate()) meses--;
+    if (meses < 1) return 'menos de un mes';
+    var a = Math.floor(meses / 12), m = meses % 12;
+    var p = [];
+    if (a) p.push(a + (a === 1 ? ' año' : ' años'));
+    if (m) p.push(m + (m === 1 ? ' mes' : ' meses'));
+    return p.join(' y ');
+  }
+
+  function bloque(titulo, plazo, desde, hoy){
+    var vence = masAnios(desde, plazo);
+    var ya = hoy >= vence;
+    return '<div><b>' + titulo + '</b>' +
+           (ya ? 'Habría prescrito el ' + enLetra(vence) + '.'
+               : 'Prescribiría el ' + enLetra(vence) + ' — faltan ' +
+                 cuantoFalta(hoy, vence) + '.') +
+           '</div>';
+  }
+
+  function pintar(){
+    if (!fecha.value){ resp.hidden = true; return; }
+    var desde = new Date(fecha.value + 'T00:00:00');
+    if (isNaN(desde)){ resp.hidden = true; return; }
+    var hoy = new Date(); hoy.setHours(0,0,0,0);
+
+    if (desde > hoy){
+      resp.hidden = false; resp.className = 'resp';
+      resp.innerHTML = '<h3>Esa fecha es futura</h3><p>Pon la fecha del último pago que ya hiciste.</p>';
+      return;
+    }
+
+    /* Con "no sé" no se elige por el usuario: se muestran los dos plazos.
+       Adivinar acá sería lo peor que podría hacer esta página — el que cree
+       que tiene diez años y en realidad tenía tres toma una mala decisión. */
+    if (pagare === 'nose'){
+      resp.hidden = false; resp.className = 'resp';
+      resp.innerHTML = '<h3>Depende de qué firmaste</h3>' +
+        '<p>Desde el ' + enLetra(desde) + ', los dos escenarios:</p>' +
+        '<div class="dos">' +
+        bloque('Si NO hay pagaré — 10 años: ', 10, desde, hoy) +
+        bloque('Si SÍ hay pagaré — 3 años: ', 3, desde, hoy) +
+        '</div>' +
+        '<p style="margin-top:12px">Averigua cuál es tu caso antes de decidir nada: la diferencia ' +
+        'entre tres y diez años lo cambia todo.</p>';
+      return;
+    }
+
+    var plazo = pagare === 'si' ? 3 : 10;
+    var vence = masAnios(desde, plazo);
+    var ya = hoy >= vence;
+    resp.hidden = false;
+    resp.className = 'resp ' + (ya ? 'si' : 'no');
+    resp.innerHTML = ya
+      ? '<h3>El plazo ya se cumplió</h3>' +
+        '<p>Contando ' + plazo + ' años desde el ' + enLetra(desde) + ', el plazo venció el <strong>' +
+        enLetra(vence) + '</strong>.</p>' +
+        '<p><strong>Ojo: eso no borra la deuda ni te saca de Infocorp.</strong> Significa que, si te ' +
+        'demandan, puedes alegar la prescripción — y tienes que alegarla tú. Y si pagas algo ahora, ' +
+        'el reloj vuelve a cero.</p>'
+      : '<h3>Todavía no</h3>' +
+        '<p>Contando ' + plazo + ' años desde el ' + enLetra(desde) + ', el plazo se cumpliría el <strong>' +
+        enLetra(vence) + '</strong>: faltan ' + cuantoFalta(hoy, vence) + '.</p>' +
+        '<p>Y cada pago que hagas en el camino lo devuelve al día uno. Esperar sentado casi nunca ' +
+        'sale bien: mientras tanto el interés corre y la deuda sigue en la central de riesgo.</p>';
+  }
+})();
+</script>
+</body>
+</html>
