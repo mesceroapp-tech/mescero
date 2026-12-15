@@ -1140,10 +1140,18 @@ function pintarKit(validas, plan, extra, modo, unico){
   var caras = filas.filter(function(f){ return f.ahorro > 50; });
 
   var gen = document.getElementById('kitGen');
+  /* Quien llega con ?kit=1 viene de un artículo pidiendo ver EL PRODUCTO.
+     La portada arranca con un ejemplo cargado, así que sin este freno se
+     le mostraría la versión personalizada con deudas que no son suyas —
+     una tabla de cifras ajenas presentada como si fueran las de uno. */
+  var pidioKit = false;
+  try { pidioKit = !!new URLSearchParams(location.search).get('kit'); } catch(e){}
+  if(pidioKit){ sec.hidden = true; if(gen) gen.hidden = false; return; }
+
   if(!ref || !caras.length){ sec.hidden = true; if(gen) gen.hidden = false; return; }
   sec.hidden = false;
-  /* Con cifras propias delante, la versión personalizada gana: se quita la
-     genérica para no ofrecer dos veces lo mismo en la misma pantalla. */
+  /* Con cifras PROPIAS delante, la personalizada gana: se quita la genérica
+     para no ofrecer dos veces lo mismo en la misma pantalla. */
   if(gen) gen.hidden = true;
 
   var top = caras[0];
