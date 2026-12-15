@@ -510,6 +510,31 @@ footer{padding:28px 0 40px;color:var(--faint);font-size:13px;text-align:center;b
   </div>
 </section>
 
+<!-- El kit, versión para quien NO ha calculado nada.
+     Durante cinco semanas el kit solo aparecía después de meter las deudas
+     en la calculadora, y solo 3 personas de 133 llegaron tan lejos: el 17%
+     la toca y el 2.3% pone sus cifras. O sea que tres personas en toda la
+     historia del sitio supieron que había algo a la venta.
+     Esta sección se ve siempre. Cuando el visitante sí calcula, pintarKit()
+     la esconde y deja la versión personalizada, que es mejor. -->
+<section id="kitGen">
+  <div class="sec-title">Tu kit de negociación</div>
+  <div class="card kit-card">
+    <p class="kit-lede">Ordenar en qué orden pagas ayuda poco: en un caso real
+      de tres deudas, elegir bien el orden ahorró <b>S/ 88</b>. Bajar la tasa,
+      en ese mismo caso, ahorró <b>S/ 12,733</b>.</p>
+    <p class="kit-lede">El kit es lo segundo: te dice cuál de tus deudas te
+      cobra de más frente al mercado, qué tasa pedir, en qué día del mes
+      llamar, el guion con tus cifras, las tres negativas que te van a dar y
+      las dos estafas más comunes.</p>
+    <p class="kit-lede"><b>S/ 49, pago único.</b> No es suscripción. Tus
+      deudas siguen sin salir de tu navegador.</p>
+    <p style="margin:14px 0 0">
+      <button type="button" id="btnComprarGen" class="abtn">Ver el kit · S/ 49 →</button>
+    </p>
+  </div>
+</section>
+
 <section id="planSec" hidden>
   <div class="sec-title">Tu plan de pagos</div>
   <div class="card plan-card">
@@ -1114,8 +1139,12 @@ function pintarKit(validas, plan, extra, modo, unico){
   var filas = sobrecosto(validas, extra, modo, unico, plan);
   var caras = filas.filter(function(f){ return f.ahorro > 50; });
 
-  if(!ref || !caras.length){ sec.hidden = true; return; }
+  var gen = document.getElementById('kitGen');
+  if(!ref || !caras.length){ sec.hidden = true; if(gen) gen.hidden = false; return; }
   sec.hidden = false;
+  /* Con cifras propias delante, la versión personalizada gana: se quita la
+     genérica para no ofrecer dos veces lo mismo en la misma pantalla. */
+  if(gen) gen.hidden = true;
 
   var top = caras[0];
   var totalAhorro = caras.reduce(function(a, b){ return a + b.ahorro; }, 0);
@@ -1774,6 +1803,20 @@ function origen(){
 }
 
 medir('__visita', origen(), {ancho:window.innerWidth});
+
+/* Las 21 páginas de contenido mandan acá con ?kit=1. Si no se salta hasta la
+   sección, el visitante cae arriba del todo, ve una calculadora y no entiende
+   por qué le prometieron un kit. */
+(function(){
+  var b = document.getElementById('btnComprarGen');
+  if(b) b.addEventListener('click', function(){ abrirCompra(0); });
+  try{
+    if(new URLSearchParams(location.search).get('kit')){
+      var s = document.getElementById('kitGen');
+      if(s) setTimeout(function(){ s.scrollIntoView({behavior:'smooth', block:'start'}); }, 250);
+    }
+  }catch(e){}
+})();
 
 /* La etiqueta se borra de la barra una vez contada, igual que ?yo=:
    así nadie comparte un enlace que diga de dónde vino otra persona. */
