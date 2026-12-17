@@ -248,6 +248,23 @@ input[type=range]{width:100%;accent-color:var(--accent);height:26px}
 .mcas.hoy{box-shadow:0 0 0 2px var(--text)}
 .hito{margin:10px 0;padding:11px 13px;border-radius:9px;background:var(--accent-soft);
       border-left:3px solid var(--accent);font-size:14.5px;line-height:1.5}
+/* los cuatro de la semana */
+.avance.semana{margin-top:12px}
+.semana .spq{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.sfila{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin:0 0 7px;
+       padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+       color:var(--text);font:inherit;font-size:14.5px;cursor:pointer}
+.sfila.si{border-color:var(--accent);background:var(--accent-soft)}
+.smk{flex:0 0 auto;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);
+     display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+     color:#fff;line-height:1}
+.sfila.si .smk{background:var(--accent);border-color:var(--accent)}
+.sfila.si .snom{color:var(--accent-ink)}
+.scuenta{font-size:13px;color:var(--muted);margin:10px 0 7px}
+.stira{display:flex;gap:4px}
+.scas{flex:1;height:14px;border-radius:3px;background:var(--line)}
+.scas.si{background:var(--accent)}
+.scas.hoy{box-shadow:0 0 0 2px var(--text)}
 .abtn{margin-top:8px;width:100%;padding:13px;border-radius:11px;border:0;
   background:var(--accent);color:#06201a;font-weight:700;font-size:15px;cursor:pointer}
 .pagolinea{display:flex;justify-content:space-between;align-items:center;gap:12px;
@@ -931,6 +948,78 @@ function bloqueAvance(plan, totalDeuda){
     + (esteMes ? 'Registrar otro pago' : 'Registré mi pago de este mes') + '</button></div>';
 }
 
+
+/* ───────── los cuatro de la semana ─────────
+ *
+ * SEMANALES y no diarios a propósito: una deuda no se mueve todos los días, y
+ * una racha diaria rota un martes desmoraliza sin que haya pasado nada malo.
+ *
+ * No son hábitos de bienestar. Son las cuatro conductas que de verdad mueven
+ * una deuda: al que se está ahogando no se le habla de vasos de agua.
+ */
+var SEMANALES = [
+  ['aparte',  'Aparté el pago antes de gastar'],
+  ['estado',  'Revisé mi estado de cuenta'],
+  ['tarjeta', 'Pasé la semana sin usar la tarjeta'],
+  ['nueva',   'No pedí ni acepté deuda nueva']
+];
+
+/* Semana ISO: el lunes manda. Sin esto, dos personas en husos distintos
+   verían semanas diferentes el mismo día. */
+function claveSemana(d){
+  var x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7));
+  var a = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
+  var n = Math.ceil(((x - a) / 86400000 + 1) / 7);
+  return x.getUTCFullYear() + '-W' + (n < 10 ? '0' + n : n);
+}
+function semanaHace(n){
+  var d = new Date(); d.setDate(d.getDate() - n * 7);
+  return claveSemana(d);
+}
+function semanas(){ return leer('mc_semanas', {}) || {}; }
+function marcadosEn(k){ var s = semanas()[k] || {}; return SEMANALES.filter(function(x){ return s[x[0]]; }).length; }
+
+function bloqueSemana(){
+  var k = semanaHace(0), s = semanas()[k] || {};
+  var n = marcadosEn(k);
+  var tira = '';
+  for(var i = 7; i >= 0; i--){
+    var m = marcadosEn(semanaHace(i));
+    tira += '<span class="scas' + (m ? ' si' : '') + (i === 0 ? ' hoy' : '') + '"'
+          + ' style="opacity:' + (m ? (0.3 + 0.7 * m / 4) : 1) + '"'
+          + ' title="' + semanaHace(i) + ' · ' + m + ' de 4"></span>';
+  }
+  return '<div class="avance semana"><div class="atit">Tu semana</div>'
+    + '<p class="spq">Lo que de verdad mueve una deuda no es el método: es lo que haces '
+    + 'entre pago y pago.</p>'
+    + SEMANALES.map(function(x){
+        return '<button class="sfila' + (s[x[0]] ? ' si' : '') + '" type="button" data-h="' + x[0] + '">'
+             + '<span class="smk">' + (s[x[0]] ? '✓' : '') + '</span>'
+             + '<span class="snom">' + x[1] + '</span></button>';
+      }).join('')
+    + '<div class="scuenta">' + n + ' de 4 esta semana</div>'
+    + '<div class="stira">' + tira + '</div>'
+    + '</div>';
+}
+
+/* Delegado en el documento y no en cada fila: el bloque se redibuja entero
+   en cada cálculo, y un oyente puesto sobre un botón que después se reemplaza
+   deja de existir sin avisar. Acá el oyente es uno y vive fuera. */
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('.sfila');
+  if(b) marcarSemana(b.getAttribute('data-h'));
+});
+
+function marcarSemana(id){
+  var k = semanaHace(0), todas = semanas();
+  var s = todas[k] = todas[k] || {};
+  s[id] = !s[id];
+  guardar('mc_semanas', todas);
+  medir('__semana', id + (s[id] ? '-si' : '-no'), { semana: k, marcados: marcadosEn(k) });
+  render();
+}
+
 /* El cambiazo: todas las calculadoras dicen CUÁNDO sales. Ninguna dice cómo
    salir antes. Si la deuda más cara está muy por encima de lo que cobra el
    mercado, se simula de nuevo con la tasa promedio y se muestra la diferencia.
@@ -1022,6 +1111,7 @@ function calcular(){
         : '<div class="saving">Mueve el control de pago extra para ver cuánto adelantas tu fecha de salida.</div>')
     + cambiazo(validas, extra, modo, unico, plan)
     + bloqueAvance(plan, totalDeuda)
+    + bloqueSemana()
     + '<button class="compartir" id="btnCompartir" type="button">Compartir mi mes cero</button>';
 
   var bp = document.getElementById('btnPago');
