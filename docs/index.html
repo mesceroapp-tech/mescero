@@ -240,6 +240,14 @@ input[type=range]{width:100%;accent-color:var(--accent);height:26px}
 .avance .agrande{font-size:22px;font-weight:700;color:var(--text)}
 .avance .agana{color:var(--accent);font-weight:600}
 .avance .apag{color:var(--muted);font-size:13px}
+.avance .afalta{color:var(--warn);font-weight:600;font-size:14px}
+/* La cadena de doce meses. Verla entera es lo que hace que duela romperla. */
+.mtira{display:flex;gap:4px;margin:0 0 12px}
+.mcas{flex:1;height:22px;border-radius:4px;background:var(--line)}
+.mcas.si{background:var(--accent)}
+.mcas.hoy{box-shadow:0 0 0 2px var(--text)}
+.hito{margin:10px 0;padding:11px 13px;border-radius:9px;background:var(--accent-soft);
+      border-left:3px solid var(--accent);font-size:14.5px;line-height:1.5}
 .abtn{margin-top:8px;width:100%;padding:13px;border-radius:11px;border:0;
   background:var(--accent);color:#06201a;font-weight:700;font-size:15px;cursor:pointer}
 .pagolinea{display:flex;justify-content:space-between;align-items:center;gap:12px;
@@ -809,6 +817,13 @@ function aplicarPago(montos){
   var a = avance() || { inicio: antes, pagos: [] };
   a.pagos.push({ cuando: new Date().toISOString().slice(0,10), monto: total });
   guardar('mc_avance', a);
+
+  /* La cifra que decide si este cambio sirvió NO es visitas ni ventas: es
+     cuánta gente registra un SEGUNDO mes seguido. El primero puede ser
+     curiosidad; el segundo significa que volvió, y volver es justo lo que una
+     calculadora nunca consiguió. Por eso la racha se manda con cada pago. */
+  medir('__pago', 'racha-' + racha(a), { racha: racha(a), pagos: a.pagos.length,
+                                         monto: total, deudas: deudas.length });
   recordar(); render();
 }
 
@@ -822,32 +837,98 @@ function fotoDeHoy(){
   return { meses: pl.meses, deuda: v.reduce(function(a,b){return a+b.saldo},0) };
 }
 
+/* ───────── la racha ─────────
+ *
+ * Contar pagos sueltos no dice nada: quien pagó en enero, se saltó febrero y
+ * volvió en marzo lleva "3 pagos" y ninguna constancia. Lo que de verdad
+ * acorta la fecha es no romper la cadena, así que se cuentan MESES SEGUIDOS.
+ *
+ * El mes en curso no cuenta en contra. Si contara, el día 1 de cada mes la
+ * racha aparecería rota, que es la forma más rápida de que alguien deje de
+ * volver. Suma cuando se registra; mientras tanto, no resta.
+ */
+function mesDe(iso){ return (iso || '').slice(0, 7); }
+function mesHace(n){
+  var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n);
+  return d.toISOString().slice(0, 7);
+}
+
+function mesesPagados(a){
+  var s = {};
+  (a && a.pagos || []).forEach(function(p){ s[mesDe(p.cuando)] = true; });
+  return s;
+}
+
+function racha(a){
+  var s = mesesPagados(a), n = 0, i = 1;
+  while(s[mesHace(i)] && i < 240){ n++; i++; }     // hacia atrás desde el mes pasado
+  if(s[mesHace(0)]) n++;                            // y este mes, si ya lo registró
+  return n;
+}
+
+/* Doce casillas, una por mes. Ver la cadena entera es lo que hace que duela
+   romperla: un número suelto no. */
+function tiraMeses(a){
+  var s = mesesPagados(a), h = '';
+  for(var i = 11; i >= 0; i--){
+    var m = mesHace(i);
+    h += '<span class="mcas' + (s[m] ? ' si' : '') + (i === 0 ? ' hoy' : '') +
+         '" title="' + m + (s[m] ? ' · pagado' : '') + '"></span>';
+  }
+  return '<div class="mtira">' + h + '</div>';
+}
+
 /* El bloque que da la razón para volver el mes que viene. */
 function bloqueAvance(plan, totalDeuda){
   var a = avance();
   if(!a || !a.pagos.length){
     return '<div class="avance"><div class="atit">Vuelve cada mes</div>'
-      + '<p>Registra lo que pagues y verás la cuenta bajar de verdad, con tus números.</p>'
+      + '<p>Registra lo que pagues y verás la cuenta bajar de verdad, con tus números. '
+      + 'Lo que acorta tu fecha no es el método: es no romper la cadena.</p>'
       + '<button class="abtn" id="btnPago" type="button">Registré mi pago de este mes</button>'
       + '</div>';
   }
   var pagado = a.pagos.reduce(function(s,p){ return s + (p.monto||0); }, 0);
   var menos = a.inicio ? (a.inicio.meses - plan.meses) : 0;
   var bajo  = a.inicio ? (a.inicio.deuda - totalDeuda) : 0;
-  return '<div class="avance"><div class="atit">Tu avance</div>'
-    + '<p class="agrande">' + a.pagos.length + ' pago' + (a.pagos.length>1?'s':'') + ' registrado'
-    + (a.pagos.length>1?'s':'') + '</p>'
-    + (a.inicio
-        ? '<p>Empezaste debiendo <b>' + money(a.inicio.deuda) + '</b> con <b>' + a.inicio.meses
-          + ' meses</b> por delante.<br>Hoy debes <b>' + money(totalDeuda) + '</b> y te faltan <b>'
-          + plan.meses + '</b>.</p>'
-          + (bajo > 1 ? '<p class="agana">Has bajado <b>' + money(bajo) + '</b> de deuda'
-             + (menos>0 ? ' y <b>' + menos + ' mes' + (menos>1?'es':'') + '</b> de tu condena' : '')
-             + '.</p>' : '')
-        : '')
-    + '<p class="apag">Llevas <b>' + money(pagado) + '</b> pagados desde que registras.</p>'
-    + '<button class="abtn" id="btnPago" type="button">Registré mi pago de este mes</button>'
-    + '</div>';
+  var r = racha(a);
+  var esteMes = !!mesesPagados(a)[mesHace(0)];
+
+  var h = '<div class="avance"><div class="atit">Tu avance</div>'
+    + '<p class="agrande">' + (r > 0
+        ? r + ' mes' + (r > 1 ? 'es' : '') + ' seguido' + (r > 1 ? 's' : '')
+        : a.pagos.length + ' pago' + (a.pagos.length > 1 ? 's' : '') + ' registrado'
+          + (a.pagos.length > 1 ? 's' : '')) + '</p>'
+    + tiraMeses(a);
+
+  if(a.inicio){
+    h += '<p>Empezaste debiendo <b>' + money(a.inicio.deuda) + '</b> con <b>' + a.inicio.meses
+       + ' meses</b> por delante.<br>Hoy debes <b>' + money(totalDeuda) + '</b> y te faltan <b>'
+       + plan.meses + '</b>.</p>'
+       + (bajo > 1 ? '<p class="agana">Has bajado <b>' + money(bajo) + '</b> de deuda'
+          + (menos > 0 ? ' y <b>' + menos + ' mes' + (menos > 1 ? 'es' : '') + '</b> de tu condena' : '')
+          + '.</p>' : '');
+  }
+
+  /* El mes 3 tiene nombre propio porque es donde la gente abandona. No lleva
+     una frase de ánimo: lleva su propio número, que es lo único que convence
+     a alguien que ya se cansó. */
+  if(r >= 3){
+    h += '<div class="hito"><b>' + (r === 3 ? 'Tres meses seguidos.' : r + ' meses seguidos.') + '</b> '
+       + 'Acá es donde la mayoría deja el plan'
+       + (bajo > 1 ? ', y tú ya bajaste ' + money(bajo) : '')
+       + '. No lo dejes ahora.</div>';
+  }
+
+  h += '<p class="apag">Llevas <b>' + money(pagado) + '</b> pagados desde que registras.</p>';
+
+  if(!esteMes){
+    h += '<p class="afalta">Todavía no registras este mes'
+       + (r > 0 ? '. Tu racha de ' + r + ' se corta si lo dejas pasar.' : '.') + '</p>';
+  }
+
+  return h + '<button class="abtn" id="btnPago" type="button">'
+    + (esteMes ? 'Registrar otro pago' : 'Registré mi pago de este mes') + '</button></div>';
 }
 
 /* El cambiazo: todas las calculadoras dicen CUÁNDO sales. Ninguna dice cómo
